@@ -1,6 +1,6 @@
 {
   "type": "scalar.function",
-  "description": "Evaluate the support systems that enable developers to learn, debug, and maintain code built with a library—specifically documentation quality and error messages/debuggability. Returns a single score from 0.0 (hostile to developers) to 1.0 (world-class support infrastructure) reflecting whether developers can successfully adopt, understand, and debug the library without excessive friction.",
+  "description": "Evaluate support infrastructure quality for software libraries. Assesses documentation and error handling across context-specific dimensions. Returns 0.0 (hostile) to 1.0 (world-class).",
   "input_schema": {
     "type": "object",
     "description": "Input for the support infrastructure evaluator containing library description and usage context",
