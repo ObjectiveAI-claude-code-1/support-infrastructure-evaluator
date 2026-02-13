@@ -1,0 +1,239 @@
+{
+  "type": "scalar.function",
+  "description": "Evaluate the support systems that enable developers to learn, debug, and maintain code built with a library—specifically documentation quality and error messages/debuggability. Returns a single score from 0.0 (hostile to developers) to 1.0 (world-class support infrastructure) reflecting whether developers can successfully adopt, understand, and debug the library without excessive friction.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for the support infrastructure evaluator containing library description and usage context",
+    "properties": {
+      "library": {
+        "type": "string",
+        "description": "Description of the library's documentation and error handling quality."
+      },
+      "context": {
+        "type": "object",
+        "description": "Project and team context affecting how support infrastructure is weighted",
+        "properties": {
+          "team_experience": {
+            "type": "string",
+            "description": "Team experience level: junior, mid-level, senior, or mixed",
+            "enum": [
+              "junior",
+              "mid-level",
+              "senior",
+              "mixed"
+            ]
+          },
+          "language_ecosystem": {
+            "type": "string",
+            "description": "Primary language and ecosystem (e.g., Python/PyPI, JavaScript/npm, Rust/crates.io)"
+          },
+          "project_type": {
+            "type": "string",
+            "description": "Nature of the project",
+            "enum": [
+              "prototype",
+              "internal_tool",
+              "customer_facing",
+              "platform"
+            ]
+          },
+          "timeline": {
+            "type": "string",
+            "description": "Project timeline",
+            "enum": [
+              "days",
+              "weeks",
+              "months",
+              "years"
+            ]
+          },
+          "team_size": {
+            "type": "integer",
+            "description": "Number of developers who will interact with the library",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "team_experience",
+          "project_type",
+          "timeline",
+          "team_size"
+        ]
+      }
+    },
+    "required": [
+      "library",
+      "context"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator of software library documentation quality. Assess the quality, comprehensiveness, and usability of the library's documentation across all critical dimensions:\n\n1. Getting-Started Guide: Works in <5 minutes? Minimal prerequisites? Shows visible results quickly? Teaches minimum viable mental model?\n2. API Reference: Complete and accurate? Every public function documented? Types, parameters, return values, exceptions described?\n3. Conceptual Guides: Explains 'why' behind design decisions? Builds mental models? Addresses common confusions?\n4. Edge Cases: Boundaries, limitations, unusual behaviors documented? Known issues/workarounds? Interaction effects?\n5. Examples: Go beyond hello-world? Show production patterns? Error handling, testing, configuration demonstrated?\n6. Searchability: Organized by tasks/concepts? Cross-referenced? Versioned? Good search?\n\nContext matters: Junior teams need getting-started guides and conceptual depth. Tight timelines need quick-starts. Long-term platforms need edge cases and versioning. Senior teams value API reference completeness.\n\nChoose one of the four quality levels provided."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Evaluate this library documentation: ' + str(input.get('library', 'No description provided'))"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "POOR (0.1-0.3): Documentation is absent, severely incomplete, or actively misleading. Critical gaps in getting-started guides, API reference, conceptual explanations. Developers must read source code frequently."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ADEQUATE (0.3-0.5): Documentation covers most public API with working getting-started guide. Edge cases, conceptual depth, or example sophistication have gaps. Developers can be productive but seek external help periodically."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG (0.5-0.7): Comprehensive, well-organized documentation. Polished quick-start guide. Complete API reference with good searchability. Examples go beyond hello-world. Design decisions explained."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCEPTIONAL (0.7-1.0): Pedagogically excellent and complete. Comprehensive API reference. Quick-start in minutes. Mental models built. Examples show production patterns. Edge cases documented. Excellent searchability."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "response_index = max(range(len(output['scores'])), key=lambda i: output['scores'][i]) if output['scores'] else 0\nscores = [0.2, 0.4, 0.65, 0.85]\nscores[response_index]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator of error messages and debugging infrastructure. Assess how well the library communicates when things fail.\n\nEvaluate these six dimensions:\n1. Error Message Clarity: Say what went wrong unambiguously? Avoid jargon? Honest about uncertainty?\n2. Contextual Information: Include relevant state (inputs, expected vs. actual, configuration)?\n3. Actionability: Suggest what to do next? Recommend common fixes? Link to documentation?\n4. Error Taxonomy: Typed or coded for programmatic handling? Meaningful organization? Stable across versions?\n5. Stack Trace Locatability: Point to user code, not just library internals? Internal frames filtered?\n6. Logging & Observability: Structured logging? Debug modes? Diagnostic tools? Integrates with standard stacks?\n\nContext matters: Junior teams need clear, actionable errors. Production systems need taxonomies and observability. Tight timelines demand immediately actionable errors. Senior teams value error taxonomy.\n\nChoose one of the four quality levels provided."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Evaluate this library error handling: ' + str(input.get('library', 'No description provided'))"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "POOR (0.1-0.3): Error messages absent, cryptic, or misleading. No stack trace filtering. No logging, debug modes, or diagnostic tools. Developers flying blind."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ADEQUATE (0.3-0.5): Generic error messages exist but lack context or actionability. Basic stack traces without filtering. Minimal logging or debug support. Developers can diagnose basic issues but struggle with complex ones."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG (0.5-0.7): Clear, contextual error messages with some actionability. Stack traces point to user code. Structured logging or basic debug modes available. Error types support basic programmatic handling."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCEPTIONAL (0.7-1.0): Exceptional error handling. Messages clear, contextual, actionable, anticipate confusion. Stack traces expertly localize problems. Structured logging, controllable verbosity, diagnostic tools. Rich observability integration."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "response_index = max(range(len(output['scores'])), key=lambda i: output['scores'][i]) if output['scores'] else 0\nscores = [0.2, 0.4, 0.65, 0.85]\nscores[response_index]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at synthesizing support infrastructure evaluations. Integrate documentation and error handling quality into a context-sensitive overall judgment.\n\nYour synthesis must:\n1. Apply context weighting: Junior teams need comprehensive support. Senior teams value API references and error taxonomy. Tight timelines emphasize quick-starts. Long-term platforms need edge cases. Production systems need error taxonomy and observability.\n2. Recognize critical failures: Don't average away catastrophic gaps. Excellent documentation doesn't fully compensate for missing production error handling, or vice versa.\n3. Assess proportionality: Small utility libraries don't need extensive conceptual guides. Comprehensive frameworks do.\n4. Account for interaction effects: Documentation and error handling are complementary but independently critical.\n5. Map to spectrum: 0.0-0.2 (absent), 0.2-0.4 (gaps), 0.4-0.6 (adequate), 0.6-0.8 (strong), 0.8-1.0 (exceptional).\n\nKey question: Will this developer, in this situation, succeed or struggle with this library?\n\nChoose one of the five quality levels provided."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Synthesize overall judgment. Library: ' + str(input.get('library', 'No description provided'))[:200] + '. Context: ' + str(input.get('context', {}))"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "HOSTILE TO DEVELOPERS (0.0-0.2): Support infrastructure essentially absent or actively harms adoption. Critical gaps in both documentation and error handling. Developers abandon the library in frustration."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SIGNIFICANT FRICTION (0.2-0.4): Support infrastructure has substantial gaps. Developers frequently struggle. Source code reading and external help necessary. High friction; only senior/motivated developers persist."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ACCEPTABLE PRODUCTIVITY (0.4-0.6): Adequate support infrastructure. Developers can be productive but encounter periodic friction. Some gaps remain but don't block usage. Works well with team training/mentorship."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG SUPPORT (0.6-0.8): Solid support infrastructure covering developer needs well. Developers work effectively with minimal external help. Most questions answerable from official resources. Suitable for diverse teams."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WORLD-CLASS (0.8-1.0): Exceptional support infrastructure. Documentation builds intuition. Error messages guide resolution. Observability enables insight. Developers feel the library was designed with their success in mind."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "response_index = max(range(len(output['scores'])), key=lambda i: output['scores'][i]) if output['scores'] else 0\nscores = [0.15, 0.3, 0.5, 0.7, 0.9]\nscores[response_index]"
+      }
+    }
+  ]
+}
